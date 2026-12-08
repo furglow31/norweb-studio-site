@@ -258,6 +258,12 @@
   .video-inner p{color:var(--teal-100);margin-top:10px;font-size:15.5px}
   .chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:600;letter-spacing:.1em;border:1px solid rgba(217,236,236,.4);color:var(--teal-100);border-radius:999px;padding:5px 12px;margin-top:16px;margin-right:8px}
   .chip.soon{border-color:var(--gold);color:var(--gold)}
+  .video-frame.has-video{align-items:stretch;min-height:0}
+  .video-frame.has-video img.bg{filter:blur(18px) brightness(.55);transform:scale(1.15)}
+  .video-layout{position:relative;z-index:2;display:flex;gap:34px;align-items:center;padding:38px;width:100%}
+  .video-layout .video-inner{padding:0;flex:1}
+  .video-el{height:min(560px,72vh);aspect-ratio:9/16;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.5);background:#000;flex:none}
+  @media(max-width:760px){ .video-layout{flex-direction:column;padding:26px} .video-el{height:auto;width:min(320px,100%)} }
 
   /* ---------- Preguntas frecuentes + form ---------- */
   .faq-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
@@ -471,20 +477,22 @@
     </div>
   </section>
 
-  <!-- VIDEO PLACEHOLDER -->
+  <!-- VIDEO -->
   <section class="dark-sec scene" data-scene id="video" style="padding-top:20px">
     <div class="wrap">
       <div class="sec-head">
         <span class="kicker">En 60 segundos</span>
         <h2>Cómo funciona, <span class="accent">en video.</span></h2>
       </div>
-      <div class="video-frame">
-        <img class="bg" src="assets/hero-tahoe.jpg" alt="El lago Tahoe desde los pinos" loading="lazy" />
-        <div class="video-inner">
-          <span class="play-circle"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-          <h3>Mira: cómo funciona en 60 segundos</h3>
-          <p>De la demo gratis a estar en Google: todo el proceso, en un minuto.</p>
-          <span class="chip">Video de presentación · 1:00</span><span class="chip soon">Video nuevo muy pronto</span>
+      <div class="video-frame has-video">
+        <img class="bg" src="assets/norweb-video-poster.png" alt="" aria-hidden="true" />
+        <div class="video-layout">
+          <div class="video-inner">
+            <h3>Mira: cómo funciona en 60 segundos</h3>
+            <p>De la demo gratis a estar en vivo en Google — todo el proceso, en un minuto. Toca reproducir y mira exactamente lo que recibes.</p>
+            <span class="chip">Video de presentación · 1:21</span>
+          </div>
+          <video class="video-el" controls playsinline preload="none" poster="assets/norweb-video-poster.png" src="assets/norweb-video.mp4"></video>
         </div>
       </div>
     </div>
