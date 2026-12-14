@@ -1,8 +1,8 @@
 // Puente: la app usa claude.use('db'|'user'|'downloads'|'desktop').
-// Aquí se cumple con Firebase (login de Google + Firestore). Solo entra la cuenta de Norlan.
+// Aquí se cumple con Firebase (login de Google + Firestore). Solo entran las cuentas autorizadas (Norlan y Engel).
 (function(){
   const V='10.14.1', B='https://www.gstatic.com/firebasejs/'+V+'/';
-  const OWNER='norlanp934@gmail.com';
+  const OWNER='norlanp934@gmail.com'; const ALLOWED=[OWNER,'engeltoruno3@gmail.com'];
   const cfg={apiKey:"AIzaSyAPcdZUJ3rFXOEWZdssEZ9nPWMyhcEYC6s",authDomain:"agencia-nicaragua.firebaseapp.com",projectId:"agencia-nicaragua",storageBucket:"agencia-nicaragua.firebasestorage.app",messagingSenderId:"350420139088",appId:"1:350420139088:web:ce7e23166c0b0f13842555"};
   let resolveDb; const dbReady=new Promise(r=>resolveDb=r);
   let canEdit=false;
@@ -23,7 +23,7 @@
       let started=false;
       A.onAuthStateChanged(auth,u=>{
         if(!u){showGate('Entra con tu cuenta de Google para ver la agencia.',true);return}
-        if((u.email||'').toLowerCase()!==OWNER||!u.emailVerified){showGate('Esta cuenta ('+u.email+') no tiene acceso. Solo entra la cuenta de Norlan.',false);const g=gate();g&&g.querySelector('[data-logout]').classList.remove('hide');return}
+        if(!ALLOWED.includes((u.email||'').toLowerCase())||!u.emailVerified){showGate('Esta cuenta ('+u.email+') no tiene acceso. Solo entran las cuentas autorizadas (Norlan y Engel).',false);const g=gate();g&&g.querySelector('[data-logout]').classList.remove('hide');return}
         canEdit=true; gate()&&gate().classList.add('hide'); const lo=document.getElementById('logoutBtn'); if(lo)lo.classList.remove('hide');
         if(started)return; started=true;
         resolveDb({
