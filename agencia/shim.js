@@ -28,7 +28,8 @@
         if(started)return; started=true;
         resolveDb({
           collection:c=>({onSnapshot:(ok,ko)=>F.onSnapshot(F.collection(fs,c),s=>ok({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}),ko)}),
-          doc:p=>{const [c,id]=p.split('/');const r=F.doc(fs,c,id);return{set:d=>F.setDoc(r,d),delete:()=>F.deleteDoc(r)}}
+          doc:p=>{const [c,id]=p.split('/');const r=F.doc(fs,c,id);return{set:d=>F.setDoc(r,d),merge:d=>F.setDoc(r,d,{merge:true}),delete:()=>F.deleteDoc(r)}},
+          token:()=>auth.currentUser?auth.currentUser.getIdToken():Promise.reject(new Error('sin sesión'))
         });
       });
     }catch(e){showGate('No se pudo cargar. Revisa tu internet y vuelve a abrir la app.',false)}

@@ -111,9 +111,10 @@ body.ro #tInv input,body.ro #tInv button,body.ro [data-estado],body.ro [data-env
 </section>
 <section id="v-chats" class="hide">
   <h2>Chats de las vendedoras</h2>
-  <p class="mut">En modo ensayo son conversaciones de práctica. Cuando esté activo, aquí ves cada chat en vivo y puedes tomarlo.</p>
+  <p class="mut">Aquí llegan en vivo los WhatsApp del +505 8403 6797. Abre un chat para leerlo y responder: lo que escribas sale por WhatsApp al cliente.</p>
   <div id="lChats" class="grid" style="grid-template-columns:1fr"></div>
   <div id="oneChat" class="card hide"></div>
+  <div id="replyBox" class="card hide" style="margin-top:10px"><div class="row" style="align-items:flex-end"><textarea id="replyTxt" rows="2" placeholder="Escribe tu respuesta…" style="flex:1;background:#0c131a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;resize:vertical;min-height:44px"></textarea><button id="replyBtn">Enviar</button></div><div id="replyMsg" class="mut" style="margin-top:6px">Al responder, el chat pasa a ser tuyo (la vendedora de IA no contesta hasta que lo devuelvas). WhatsApp solo deja responder hasta 24 horas después del último mensaje del cliente.</div></div>
 </section>
 
 <section id="v-inventario" class="hide">
@@ -330,7 +331,9 @@ function render(){
   $('#lChats').innerHTML=ch.length?ch.map(([id,c])=>{const m=(c.mensajes||[]);const last=m[m.length-1];return `<div class="card li" data-id="${esc(id)}"><div class="row" style="justify-content:space-between"><b>${esc(c.cliente)}</b><span class="tag">${esc(tname(c.tienda||'T1'))}</span></div><div class="mut" style="margin-top:4px">${esc(last?last.texto.slice(0,90):'')}</div>${c.tomado?'<div class="tag confirmado" style="display:inline-block;margin-top:6px">Lo atiendes tú</div>':''}</div>`}).join(''):'<div class="card empty">Todavía no hay chats.</div>';
   if(openChat&&S.chats[openChat]){const c=S.chats[openChat];
     $('#oneChat').innerHTML=`<div class="row" style="justify-content:space-between"><button class="sm sec" data-back>← Chats</button><b>${esc(c.cliente)} · ${esc(tname(c.tienda||'T1'))}</b><button class="sm ${c.tomado?'':'sec'}" data-take>${c.tomado?'Devolver a la vendedora':'Tomar este chat'}</button></div><p class="mut">${c.tomado?'Tú atiendes este chat: la vendedora de IA no contesta hasta que lo devuelvas.':'La vendedora de IA atiende este chat.'}</p><div class="chat">${(c.mensajes||[]).map(m=>`<div class="msg ${m.de==='cliente'?'c':m.de==='norlan'?'n':'v'}">${esc(m.texto)}<small>${m.de==='cliente'?'Cliente':m.de==='norlan'?'Tú':'Vendedora IA'}</small></div>`).join('')}</div>`;
+  const cv=$('#oneChat .chat');if(cv)cv.scrollTop=cv.scrollHeight;
   } else if(openChat){openChat=null}
+  $('#replyBox').classList.toggle('hide',!(openChat&&/^wa_/.test(openChat)&&canWrite));
   // videos
   const vs=Object.entries(S.videos).sort((a,b)=>(b[1].fecha||0)-(a[1].fecha||0));
   const VE={espera:'en espera',aprobado:'aprobado',rechazado:'rechazado'};
@@ -367,7 +370,16 @@ $('#tNames').addEventListener('click',e=>{const t=e.target.dataset.savet;if(!t)r
 
 $('#lChats').addEventListener('click',e=>{const c=e.target.closest('.li');if(!c)return;openChat=c.dataset.id;render();scrollTo(0,0)});
 $('#oneChat').addEventListener('click',e=>{if(e.target.dataset.back!==undefined){openChat=null;render();return}
-  if(e.target.dataset.take!==undefined){const c=Object.assign({},S.chats[openChat]);c.tomado=!c.tomado;save('chats',openChat,c)}});
+  if(e.target.dataset.take!==undefined){const t=!S.chats[openChat].tomado;db.doc('chats/'+openChat).merge({tomado:t}).catch(err=>alert('No se pudo guardar: '+(err&&err.message||err)))}});
+const WA_WORKER='https://oficina-whatsapp.norlanp934.workers.dev/enviar';
+async function responder(){const txt=$('#replyTxt').value.trim();const id=openChat;if(!txt||!id||!db)return;const b=$('#replyBtn');b.disabled=true;b.textContent='Enviando…';
+  try{if(!S.chats[id].tomado)await db.doc('chats/'+id).merge({tomado:true});
+    const r=await fetch(WA_WORKER,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await db.token()},body:JSON.stringify({chatId:id,texto:txt})});
+    const j=await r.json().catch(()=>({ok:false,error:'respuesta inválida del servidor'}));
+    if(!j.ok)throw new Error(j.error||('error '+r.status));$('#replyTxt').value='';
+  }catch(err){alert('No se envió: '+(err&&err.message||err))}finally{b.disabled=false;b.textContent='Enviar'}}
+$('#replyBtn').onclick=responder;
+$('#replyTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();responder()}});
 $('#lVid').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;const st=e.target.dataset.ok!==undefined?'aprobado':e.target.dataset.no!==undefined?'rechazado':null;if(!st)return;const v=Object.assign({},S.videos[c.dataset.id]);v.estado=st;save('videos',c.dataset.id,v)});
 $('#addTienda').onclick=()=>{const n=tids().length+1;const id='T'+(Math.max(0,...tids().map(tnum))+1);dlg('Nueva tienda ('+id+')',[{k:'nombre',l:'Nombre de la tienda',req:1}],o=>save('tiendas',id,{nombre:o.nombre.trim()}))};
 $('#addAcc').onclick=()=>dlg('Persona con acceso',[{k:'nombre',l:'Nombre',req:1},{k:'rol',l:'Qué hace (ej. inventario en Nicaragua)'}],o=>save('accesos',nid('a'),o));
